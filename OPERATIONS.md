@@ -15,7 +15,7 @@ node audit.cjs restore CHECKPOINT.json NEW_DIRECTORY
 node audit.cjs resume NEW_DIRECTORY CURRENT_REF
 ~~~
 
-Use preflight before assigning work. It tests the schema loader, scratch creation and both bounded readers. Windows needs a fixed local drive, Windows PowerShell with Add-Type and regular files with no junctions or hard links. Other systems need no-follow and nonblocking open. Use trusted parent paths. Do not bypass failures. Record filesystem limitations separately from target sandbox capability. OS isolation, clean environment, resource limits, agent availability, toolchain and budget require independent checks. Use source-only guidance if isolation is unavailable.
+Use preflight before assigning work. It tests the schema loader, scratch creation and both bounded readers. Windows needs a fixed local drive, PowerShell with Add-Type and regular files with no junctions or hard links. The reader prefers PowerShell 7 in the standard system-drive Program Files folder and otherwise uses Windows PowerShell. Other systems need no-follow and nonblocking open. Use trusted parent paths. Do not bypass failures. Record filesystem limitations separately from target sandbox capability. OS isolation, clean environment, resource limits, agent availability, toolchain and budget require independent checks. Use source-only guidance if isolation is unavailable.
 
 ## Documents
 
@@ -39,4 +39,3 @@ node audit.cjs gate RUN policy.json
 OLDER is optional and may repeat. Compare uses confirmed fingerprints. Recurring means seen in supplied earlier history or previously verified fixed. Unchanged compares root cause and severity. Only a dated independently verified closure at the current revision can mark an absent finding resolved. Keep prior unresolved items in the register until closed. Note different scopes and missing history. For older v1 or v2 reports preserve originals and compare manually until new fields have been reconstructed from evidence. Never fabricate missing facts.
 
 The summary shows policy status, controls and reminders. Add context and owner actions to REPORT.md. SARIF includes generic descriptions, classifications, locations and hashed identifiers. Review titles and paths for secrets before any sharing. Policy returns 0 for pass, 1 for processing failure and 2 for blocked. Use an owner-controlled policy file outside untrusted input. Never take a pass to mean the application has no vulnerabilities.
-

@@ -1,4 +1,4 @@
-# Unreleased
+# 3.4.0-beta.3
 
 - Fixed the calendar command, which its own privacy check always blocked.
 - Rewrote the sensitive-value check. It recognizes more key formats, escaped JSON keys and partly encoded text, stays fast on long input, and no longer blocks names such as risk-assessment-for-login or ordinary token handling in a proposed patch.

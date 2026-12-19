@@ -1,6 +1,6 @@
 # Contributing
 
-The v3.4.0-beta.2 release is frozen. New work belongs in a separate revision. For a security concern use [private reporting](SECURITY.md).
+The v3.4.0-beta.3 release is frozen. New work belongs in a separate revision. For a security concern use [private reporting](SECURITY.md).
 
 For ordinary bugs describe the version, platform, expected result and observed result using fictional records. Keep contributions under the [MIT license](LICENSE). Submit only material you have the right to contribute.
 

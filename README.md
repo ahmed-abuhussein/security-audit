@@ -1,6 +1,6 @@
 # Security Audit
 
-**v3.4.0-beta.2** · [MIT license](LICENSE) · [Release notes](RELEASE.md)
+**v3.4.0-beta.3** · [MIT license](LICENSE) · [Release notes](RELEASE.md)
 
 Security Audit helps website owners and developers answer three questions. Who was allowed to do something? What did the application actually allow? What evidence shows the problem was fixed?
 
@@ -66,7 +66,7 @@ From a clean release extraction, run `node adapter.cjs ../local-review`. This cr
 
 ## Work with real records
 
-Start with [offline operations](OPERATIONS.md) and [base records](V3.md). Follow [reporting 3.4](V34.md) for new assessments. The [3.1](V31.md), [3.2](V32.md) and [3.3](V33.md) guides document earlier formats. Preserve old snapshots and reassess the evidence before migration.
+Run `node audit.cjs example NEW_DIRECTORY` to see a small fictional run. Start with [offline operations](OPERATIONS.md) and [base records](V3.md). Follow [reporting 3.4](V34.md) for new assessments. The [3.1](V31.md), [3.2](V32.md) and [3.3](V33.md) guides document earlier formats. Preserve old snapshots and reassess the evidence before migration.
 
 Keep records in a separate private directory. Windows file validation requires a fixed local drive and PowerShell with Add-Type available. Run the documented preflight first. If it fails, resolve the environment issue before relying on results. Review all exports for sensitive content.
 

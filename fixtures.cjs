@@ -63,6 +63,7 @@ function confirmed() {
     evidence: [evidence()],
     conditions: [],
     execution: {
+      method: "local",
       attacker_perspective: "An unprivileged remote user with their own account.",
       payloads: ["An object identifier owned by another user."],
       instructions: ["Submit the identifier through the public operation."],

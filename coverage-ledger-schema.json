@@ -1,0 +1,459 @@
+{
+  "$comment": "Describes coverage-ledger.json. validate-coverage-ledger.cjs is the authority and also checks IDs, order, ownership and status rules. See OPERATIONS.md.",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "properties": {
+      "coverage_id": {
+        "type": "string",
+        "description": "Generated from canonical_refs by the ledger-ids command. Never write it by hand.",
+        "minLength": 1,
+        "visibleContent": true
+      },
+      "canonical_refs": {
+        "type": "object",
+        "properties": {
+          "surface": {
+            "type": "string",
+            "description": "Entry point. Use a stable source or policy reference.",
+            "minLength": 1,
+            "visibleContent": true
+          },
+          "boundary": {
+            "type": "string",
+            "description": "Rule being protected. Use a stable source or policy reference.",
+            "minLength": 1,
+            "visibleContent": true
+          },
+          "subsystem": {
+            "type": "string",
+            "description": "Part of the product. Use a stable source or policy reference.",
+            "minLength": 1,
+            "visibleContent": true
+          },
+          "attack_class": {
+            "type": "string",
+            "description": "Topic, such as web-controls.json#authorization. Use a stable source or policy reference.",
+            "minLength": 1,
+            "visibleContent": true
+          },
+          "lifecycle": {
+            "type": "string",
+            "description": "Optional. Must appear here and on the unit together.",
+            "minLength": 1,
+            "visibleContent": true
+          }
+        },
+        "required": [
+          "surface",
+          "boundary",
+          "subsystem",
+          "attack_class"
+        ],
+        "additionalProperties": false
+      },
+      "surface": {
+        "type": "string",
+        "description": "Readable name.",
+        "minLength": 1,
+        "visibleContent": true
+      },
+      "boundary": {
+        "type": "string",
+        "description": "Readable name.",
+        "minLength": 1,
+        "visibleContent": true
+      },
+      "subsystem": {
+        "type": "string",
+        "description": "Readable name.",
+        "minLength": 1,
+        "visibleContent": true
+      },
+      "attack_class": {
+        "type": "string",
+        "description": "Readable name.",
+        "minLength": 1,
+        "visibleContent": true
+      },
+      "lifecycle": {
+        "type": "string",
+        "description": "Optional readable name.",
+        "minLength": 1,
+        "visibleContent": true
+      },
+      "starting_paths": {
+        "type": "array",
+        "description": "Where the review starts.",
+        "minItems": 1,
+        "items": {
+          "type": "string",
+          "description": "Repository-relative path.",
+          "minLength": 1,
+          "visibleContent": true
+        }
+      },
+      "ordinary_attack_class_block": {
+        "description": "Optional guide section, or null.",
+        "oneOf": [
+          {
+            "type": "null"
+          },
+          {
+            "type": "string",
+            "description": "Guide section.",
+            "minLength": 1,
+            "visibleContent": true
+          }
+        ]
+      },
+      "selected_companion_blocks": {
+        "type": "array",
+        "description": "Extra guide sections used. Usually empty.",
+        "items": {
+          "type": "string",
+          "description": "Entry.",
+          "minLength": 1,
+          "visibleContent": true
+        }
+      },
+      "excluded_blocks": {
+        "type": "array",
+        "description": "Guide sections set aside, with a reason. Usually empty.",
+        "items": {
+          "type": "object",
+          "properties": {
+            "block": {
+              "type": "string",
+              "description": "Guide section.",
+              "minLength": 1,
+              "visibleContent": true
+            },
+            "reason": {
+              "type": "string",
+              "description": "Why it does not apply.",
+              "minLength": 1,
+              "visibleContent": true
+            }
+          },
+          "required": [
+            "block",
+            "reason"
+          ]
+        }
+      },
+      "prior_status": {
+        "type": "string",
+        "enum": [
+          "new",
+          "prior_confirmed_same_source",
+          "prior_confirmed_changed_source",
+          "prior_needs_validation",
+          "prior_deferred",
+          "prior_blocked",
+          "prior_out_of_scope",
+          "prior_covered_same_source",
+          "prior_covered_changed_source",
+          "prior_rejected_claim_changed",
+          "none"
+        ],
+        "description": "Use new for a first review."
+      },
+      "attempts": {
+        "type": "array",
+        "description": "Earlier assignments, oldest first. Empty for a first review.",
+        "items": {
+          "type": "object",
+          "properties": {
+            "wave": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Review round, starting at 1."
+            },
+            "agent_id": {
+              "description": "The assigned worker in lowercase, or null for planned, not_applicable, out_of_scope and deferred.",
+              "oneOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "string",
+                  "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+                }
+              ]
+            },
+            "reviewed_paths": {
+              "type": "array",
+              "description": "Every path read, each owned by a local_checks entry.",
+              "items": {
+                "type": "string",
+                "description": "Entry.",
+                "minLength": 1,
+                "visibleContent": true
+              }
+            },
+            "local_checks": {
+              "type": "array",
+              "description": "One entry per check. Together these must name exactly the paths in reviewed_paths.",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "agent_id": {
+                    "type": "string",
+                    "description": "Who performed the check. This person cannot approve the result.",
+                    "minLength": 1,
+                    "visibleContent": true
+                  },
+                  "reviewed_paths": {
+                    "type": "array",
+                    "description": "Paths read for this check.",
+                    "minItems": 1,
+                    "items": {
+                      "type": "string",
+                      "description": "Repository-relative path.",
+                      "minLength": 1,
+                      "visibleContent": true
+                    }
+                  },
+                  "invariant": {
+                    "type": "string",
+                    "description": "The rule that should hold.",
+                    "minLength": 1,
+                    "visibleContent": true
+                  },
+                  "method": {
+                    "type": "string",
+                    "enum": [
+                      "source",
+                      "local"
+                    ],
+                    "description": "source means read only. local means a recorded local run."
+                  },
+                  "result": {
+                    "type": "string",
+                    "description": "What was found.",
+                    "minLength": 1,
+                    "visibleContent": true
+                  },
+                  "artifact": {
+                    "oneOf": [
+                      {
+                        "type": "null"
+                      },
+                      {
+                        "type": "string",
+                        "description": "For local only: agents/AGENT_ID/artifacts/FILE",
+                        "minLength": 1,
+                        "visibleContent": true
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "agent_id",
+                  "reviewed_paths",
+                  "invariant",
+                  "method",
+                  "result",
+                  "artifact"
+                ]
+              }
+            },
+            "result_fingerprints": {
+              "type": "array",
+              "description": "Fingerprints in findings.json. Only candidate units may have them.",
+              "items": {
+                "type": "string",
+                "description": "Entry.",
+                "minLength": 1,
+                "visibleContent": true
+              }
+            },
+            "unresolved": {
+              "type": "array",
+              "description": "Open questions. Required for blocked, deferred, not_applicable and out_of_scope. Empty for covered.",
+              "items": {
+                "type": "string",
+                "description": "Entry.",
+                "minLength": 1,
+                "visibleContent": true
+              }
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "covered",
+                "candidate",
+                "blocked"
+              ]
+            },
+            "reassignment_reason": {
+              "type": "string",
+              "description": "Why the unit was reassigned.",
+              "minLength": 1,
+              "visibleContent": true
+            }
+          },
+          "required": [
+            "wave",
+            "status",
+            "agent_id",
+            "reviewed_paths",
+            "local_checks",
+            "result_fingerprints",
+            "unresolved",
+            "reassignment_reason"
+          ]
+        }
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "planned",
+          "not_applicable",
+          "out_of_scope",
+          "in_progress",
+          "covered",
+          "candidate",
+          "blocked",
+          "deferred"
+        ]
+      },
+      "wave": {
+        "type": "integer",
+        "minimum": 1,
+        "description": "Review round, starting at 1."
+      },
+      "agent_id": {
+        "description": "The assigned worker in lowercase, or null for planned, not_applicable, out_of_scope and deferred.",
+        "oneOf": [
+          {
+            "type": "null"
+          },
+          {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+          }
+        ]
+      },
+      "reviewed_paths": {
+        "type": "array",
+        "description": "Every path read, each owned by a local_checks entry.",
+        "items": {
+          "type": "string",
+          "description": "Entry.",
+          "minLength": 1,
+          "visibleContent": true
+        }
+      },
+      "local_checks": {
+        "type": "array",
+        "description": "One entry per check. Together these must name exactly the paths in reviewed_paths.",
+        "items": {
+          "type": "object",
+          "properties": {
+            "agent_id": {
+              "type": "string",
+              "description": "Who performed the check. This person cannot approve the result.",
+              "minLength": 1,
+              "visibleContent": true
+            },
+            "reviewed_paths": {
+              "type": "array",
+              "description": "Paths read for this check.",
+              "minItems": 1,
+              "items": {
+                "type": "string",
+                "description": "Repository-relative path.",
+                "minLength": 1,
+                "visibleContent": true
+              }
+            },
+            "invariant": {
+              "type": "string",
+              "description": "The rule that should hold.",
+              "minLength": 1,
+              "visibleContent": true
+            },
+            "method": {
+              "type": "string",
+              "enum": [
+                "source",
+                "local"
+              ],
+              "description": "source means read only. local means a recorded local run."
+            },
+            "result": {
+              "type": "string",
+              "description": "What was found.",
+              "minLength": 1,
+              "visibleContent": true
+            },
+            "artifact": {
+              "oneOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "string",
+                  "description": "For local only: agents/AGENT_ID/artifacts/FILE",
+                  "minLength": 1,
+                  "visibleContent": true
+                }
+              ]
+            }
+          },
+          "required": [
+            "agent_id",
+            "reviewed_paths",
+            "invariant",
+            "method",
+            "result",
+            "artifact"
+          ]
+        }
+      },
+      "result_fingerprints": {
+        "type": "array",
+        "description": "Fingerprints in findings.json. Only candidate units may have them.",
+        "items": {
+          "type": "string",
+          "description": "Entry.",
+          "minLength": 1,
+          "visibleContent": true
+        }
+      },
+      "unresolved": {
+        "type": "array",
+        "description": "Open questions. Required for blocked, deferred, not_applicable and out_of_scope. Empty for covered.",
+        "items": {
+          "type": "string",
+          "description": "Entry.",
+          "minLength": 1,
+          "visibleContent": true
+        }
+      }
+    },
+    "required": [
+      "coverage_id",
+      "canonical_refs",
+      "surface",
+      "boundary",
+      "subsystem",
+      "attack_class",
+      "starting_paths",
+      "ordinary_attack_class_block",
+      "selected_companion_blocks",
+      "excluded_blocks",
+      "prior_status",
+      "attempts",
+      "status",
+      "wave",
+      "agent_id",
+      "reviewed_paths",
+      "local_checks",
+      "result_fingerprints",
+      "unresolved"
+    ]
+  }
+}

@@ -375,3 +375,83 @@ test('3.4 release adapter rejects nested outputs and uses the extracted version'
  assert.throws(()=>make(dest));
  }finally{fs.rmSync(parent,{recursive:true,force:true})}
 });
+
+// Review follow-up. Sample keys are assembled at run time so that no scanner mistakes them for real ones.
+const X=require('./sensitive.cjs'),R=require('./records.cjs');
+const cli=(...args)=>require('node:child_process').spawnSync(process.execPath,[path.join(__dirname,'audit.cjs'),...args],{encoding:'utf8',windowsHide:true});
+const store=(a,dir)=>{fs.mkdirSync(dir,{recursive:true});for(const [name,k] of Object.entries(R.files))if(k!=='w'||a.m.web)fs.writeFileSync(path.join(dir,name+'.json'),JSON.stringify(a[k]))};
+test('every reporting command publishes through the command line',t=>{
+ const dir=path.join(temporary(t),'run');store(sample(),dir);
+ for(const cmd of ['calendar','reminders','quality','history','sarif','validate']){const r=cli(cmd,dir);assert.equal(r.status,0,cmd+' '+r.stderr);assert(r.stdout.trim().length>1,cmd)}
+});
+test('calendar passes the export check and has unique IDs',()=>{
+ const a=sample(),cal=V.calendar(a,policy);Q.verify(cal);
+ const ids=cal.match(/^UID:.*$/gm);assert(ids.length>1);assert.equal(new Set(ids).size,ids.length);
+});
+test('export check recognizes common key formats',()=>{
+ const z=n=>'a1'.repeat(n);
+ for(const s of ['sk_'+'live_'+z(12),'xox'+'b-'+z(12),'glp'+'at-'+z(10),'np'+'m_'+z(18),'gh'+'p_'+z(18),'sk'+'-proj-'+z(12),'AK'+'IA'+z(8),'postgres'+'://user:hunter2@localhost/db','Authorization: Basic '+'dXNlcjpwYXNz','Authorization: Bearer '+z(8),'password: swordfish is the one','token: '+z(6),'secret="abcd"','person@example.com'])
+  assert.throws(()=>Q.verify(s),/sensitive/,s);
+});
+test('export check sees through escapes and stray percent signs',()=>{
+ for(const s of ['{"pass\\u0077ord":"hunter2value"}','100% complete, see token%3Ddemo123','See pass\\u0077ord\\u003dhunter2','%ff token%3Ddemo123','\uFEFF{"pass\\u0077ord":"hunter2value"}'])assert.throws(()=>Q.verify(s),/sensitive/,s);
+});
+test('export check allows ordinary report language',()=>{
+ for(const s of ['risk-assessment-for-login','task-management-service','disk-encryption-policy','Authorization: server side check for every read','The token: expired after ten minutes','password: [REDACTED]','{"recovery-token":{"state":"unknown"},"authorization":{"state":"gap"}}','100% of rows reviewed'])Q.verify(s);
+});
+test('export check stays fast on long unbroken text',()=>{
+ for(const s of ['a'.repeat(1e6),'token'+' '.repeat(1e6)+'x','eyJ'.repeat(3e5),'://'.repeat(3e5),'a@'.repeat(3e5),'token '.repeat(1e5)]){const start=Date.now();try{Q.verify(s)}catch{}assert(Date.now()-start<5000,s.slice(0,8)+' took '+(Date.now()-start))}
+});
+test('patches may handle tokens but never contain literal ones',()=>{
+ for(const s of ['const token = readToken()\n','password = body.password;\n','if (token === expected) go()\n','password: string;\n','token: `${value}`\n','const apiKey = process.env.API_KEY2;\n'])assert.equal(X.sensitiveSource(s),false,s);
+ for(const s of ['const token = "abcd1234"\n',"password: 'hunter2'\n",'API_KEY=abc12345\n','password: hunter2\r\n','{"secret": "abcdefgh"}\n','key = "'+'sk_'+'live_'+'a1'.repeat(12)+'"\n'])assert.equal(X.sensitiveSource(s),true,s);
+ const a=sample(),before='const token = readToken()\nuse(token)\n';a.f[0].baseline={'src/handler.c':V.hash(before)};
+ const d={fingerprint:a.f[0].fingerprint,source_ref:'ref1',files:[{file:'src/handler.c',before,after:'const token = readToken()\ncheck(token)\nuse(token)\n'}]};
+ approve(a,d);assert.match(A.patch(a,d),/\+check/);
+});
+test('nobody named on a check can approve the result',()=>{
+ const a=sample();a.l[0].local_checks[0].agent_id='reviewer';assert.throws(()=>A.validate(a),/independent/);
+ const b=sample();b.l[0].local_checks[0].agent_id='checker';A.validate(b);
+ const d=draft(b);approve(b,d);d.approval.by='checker';assert.throws(()=>A.patch(b,d),/identity/);
+ Object.assign(dispute(b),{arbiter:'checker',decision:'confirmed',resolution:'Independent evidence supports this conclusion'});assert.throws(()=>A.validate(b),/fresh final reviewer/);
+});
+test('nobody named on an archived check can approve the result',()=>{
+ const a=sample(),old=sourceCheck('hunter-0');
+ a.l[0].wave=2;a.l[0].attempts=[{wave:1,status:'covered',agent_id:'hunter-0',reviewed_paths:['src/router.ts'],local_checks:[old,{...old,agent_id:'reviewer'}],result_fingerprints:[],unresolved:[],reassignment_reason:'A second reading was needed.'}];
+ assert.throws(()=>A.validate(a),/independent/);old.agent_id='hunter-0';a.l[0].attempts[0].local_checks.pop();A.validate(a);
+});
+test('reading source is never labelled demonstrated',()=>{
+ const level=(version,method)=>{const {a,q}=version==='3.4'?current34():modern33();q.version=version;if(method)a.f[0].execution.method=method;else delete a.f[0].execution.method;A.validate(a);return Q.inspect(a).labels[0].level};
+ assert.equal(level('3.4','local'),'demonstrated');assert.equal(level('3.4','source'),'independently reviewed');assert.equal(level('3.4'),'independently reviewed');
+ assert.equal(level('3.3'),'demonstrated');assert.equal(level('3.3','source'),'independently reviewed');
+ const a=sample();a.f[0].execution.method='guess';assert.throws(()=>A.validate(a));
+});
+test('agent count follows the people recorded',()=>{const a=sample();a.m.spent=2;A.validate(a);a.m.spent=1;assert.throws(()=>A.validate(a),/agent count/)});
+test('init starts a valid run that cannot pass the gate',t=>{
+ const dir=path.join(temporary(t),'new'),args=['init',dir,'--repo','demo','--ref','abc123','--target',path.resolve('/demo')];
+ const r=cli(...args);assert.equal(r.status,0,r.stderr);
+ const a=A.load(dir);assert.equal(a.m.assurance.quality.version,'3.4');assert.equal(Object.keys(a.w).length,35);assert(A.gate(a,policy).includes('unfinished run'));
+ assert.equal(cli(...args).status,1);assert.equal(cli('init',dir+'2','--repo','demo').status,1);assert(!fs.existsSync(dir+'2'));
+ assert.equal(cli('init',dir+'3',...args.slice(2),'--no-web').status,0);assert(!fs.existsSync(path.join(dir+'3','web-review.json')));
+});
+test('the example is complete, passes the gate and claims only a reading',t=>{
+ const dir=path.join(temporary(t),'example'),r=cli('example',dir);assert.equal(r.status,0,r.stderr);
+ const a=A.load(dir);assert.deepEqual(A.gate(a,policy),[]);assert.equal(Q.inspect(a).labels[0].level,'independently reviewed');Q.verify(V.owner(a,policy));
+});
+test('ledger IDs are generated, sorted and otherwise unchanged',()=>{
+ const a=unit(),b=unit({canonical_refs:{...a.canonical_refs,surface:'src/a.ts#GET /'},surface:'Read route'});
+ const out=R.ledgerIds([{...a,coverage_id:''},{...b,coverage_id:''}]);assert.deepEqual(out,[b,a]);
+ assert.deepEqual(require('./validate-coverage-ledger.cjs').validateDocument(out),[]);assert.throws(()=>R.ledgerIds([{}]),/canonical_refs/);
+});
+test('ledger schema agrees with valid units and catches missing fields',()=>{
+ const F=require('./validate-findings.cjs'),s=require('./coverage-ledger-schema.json');
+ assert.deepEqual(F.collectSchemaErrors(s),[]);for(const l of [R.example().l,sample().l,[unit()]])assert.deepEqual(F.collect(l,s),[]);
+ const check=require('./validate-coverage-ledger.cjs').validateDocument;
+ for(const k of s.items.required){const u=unit();delete u[k];assert(F.collect([u],s).length,k);assert(check([u]).length,k)}
+});
+test('guides only refer to files that ship or that a run creates',()=>{
+ const made=new Set(['REPORT.md','SUMMARY.md','policy.md','CHECKPOINT.json','DRAFT.json','DRAFT-LEDGER.json','RECEIPT.json','POLICY.json','INPUT.json','changes.json',...Object.keys(R.files).map(x=>x+'.json')]);
+ for(const f of ['SKILL.md','README.md','OPERATIONS.md','REMEDIATION.md','WEB-PROTECTION.md','V3.md','V31.md','V32.md','V33.md','V34.md'])
+  for(const [name] of fs.readFileSync(path.join(__dirname,f),'utf8').matchAll(/(?<![\w\/-])[A-Za-z0-9-]+\.(?:md|json|cjs)\b/g))
+   assert(made.has(name)||fs.existsSync(path.join(__dirname,name)),f+' mentions '+name);
+});

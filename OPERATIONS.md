@@ -4,6 +4,16 @@ Follow [the v3 record contract](V3.md) for all required evidence, owners, dates,
 
 Run Node from this trusted skill directory. RUN means a private parent-owned directory outside the repository on a local disk. Use absolute paths. Each --out writes a new file exclusively. Use new snapshot names, validate them and retain the last good copy. No tool needs a network or installs packages.
 
+## Start a run
+
+~~~sh
+node audit.cjs init NEW_DIRECTORY --repo NAME --ref REVISION --target ABSOLUTE_PATH
+node audit.cjs example EXAMPLE_DIRECTORY
+node audit.cjs ledger-ids DRAFT-LEDGER.json --out RUN/coverage-ledger.json
+~~~
+
+init writes all six records as an unfinished 3.4 run. Add --owner ID to name the review lead and --no-web when no website is in scope. The placeholders hold release until real evidence replaces them. example writes a small fictional completed run that passes validation. Read it to see how findings, ledger units, receipts and approvals link together. Never copy its evidence.
+
 ## Preflight and checkpoints
 
 ~~~sh
@@ -19,9 +29,11 @@ Use preflight before assigning work. It tests the schema loader, scratch creatio
 
 ## Documents
 
-- run-metadata.json follows run-metadata-schema.json. Use string identifiers, absolute target, source_ref as immutable commit or snapshot identifier with an explicit dirty marker if needed, scope full, paths or diff, scope_paths array, optional base_ref required for diff, web boolean, budget integer or null, spent integer, companions and prior_runs arrays, shared_file_owner string and execution_policy as defined in SKILL.md. Use a new run_id. For CI use exact repository owner/name and clean head SHA. Record incomplete_reason whenever incomplete.
+- run-metadata.json follows run-metadata-schema.json. Use string identifiers, absolute target, source_ref as immutable commit or snapshot identifier with an explicit dirty marker if needed, scope full, paths or diff, scope_paths array, optional base_ref required for diff, web boolean, budget integer or null, spent integer, companions and prior_runs arrays, shared_file_owner string and execution_policy set to sandboxed-source-and-local-only, the only accepted value. Use a new run_id. For CI use exact repository owner/name and clean head SHA. Record incomplete_reason whenever incomplete.
 - threat-model.json follows threat-model-schema.json. Keep the same repo and source_ref.
-- Initialize findings.json, coverage-ledger.json and remediation.json as empty arrays before planning. Use web-template only for web services. Complete all web rows as described in WEB-PROTECTION.md. Register every confirmed issue in remediation.json. An in-progress snapshot may have pending ledger fingerprints without final records.
+- coverage-ledger.json follows coverage-ledger-schema.json. Write one unit per entry point and rule. Draft units with an empty coverage_id, then use ledger-ids to add the IDs and sort them. It writes a new file, so remove or rename the old ledger first. Use planned before work starts, in_progress with an agent_id while reading, covered when nothing was found, candidate when a fingerprint was recorded, and blocked, deferred, not_applicable or out_of_scope with a reason in unresolved. Every path in reviewed_paths needs a local_checks entry that lists it. Set attempts to [] and prior_status to new for a first review.
+- findings.json follows report-schema.json. Sort records by fingerprint.
+- Initialize findings.json, coverage-ledger.json and remediation.json as empty arrays before planning, or use init. Use web-template only for web services. Complete all web rows as described in [WEB-PROTECTION.md](WEB-PROTECTION.md). Register every confirmed issue in remediation.json. An in-progress snapshot may have pending ledger fingerprints without final records.
 - Cross-file validation checks schema, budget, scope, owner register, revision, model and fingerprint links. Completed runs need reviewed work, no unfinished units and dispositions for all candidates. The checks cannot authenticate evidence or prove reviewer independence.
 - For a diff, record both revisions, excluded paths and the actual limits. In the report distinguish a new change, pre-existing behavior and uncertain attribution. Never infer introduction from first appearance in a report.
 

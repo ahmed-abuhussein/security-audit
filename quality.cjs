@@ -1,15 +1,17 @@
 'use strict';
 const fs=require('node:fs');
-const V=require('./assurance.cjs');
+const V=require('./assurance.cjs'),{readings}=require('./sensitive.cjs');
 function check(ok,msg){if(!ok)throw Error(msg)}
 const key=x=>typeof x==='string'&&/^[a-z][a-z0-9_-]{1,63}$/.test(x);
 const details=x=>typeof x==='string'&&x.trim().length>=20&&!V.sensitive(x);
+// Reading source never demonstrates behavior. Records before 3.4 had no method and keep their original label.
+const ran=(f,version)=>f.execution?.method==='local'||version!=='3.4'&&!!f.execution&&f.execution.method===undefined;
 const levels=['source observation','independently reviewed','demonstrated'];
 function inspect(a){
  const g=a.m.assurance,q=g.quality;
  check(q&&['3.1','3.2','3.3','3.4'].includes(q.version),'Missing quality register');
  const byId=new Map(a.f.map(f=>[f.fingerprint,f])),issues=[],seen=new Set(),labels=[];
- const authors=new Set([g.owner,...a.l.flatMap(x=>[x.agent_id,...x.attempts.map(t=>t.agent_id)])]);
+ const authors=new Set([g.owner,...V.workers(a.l)]);
  for(const d of q.disputes){
   const f=byId.get(d.subject);
   check(f&&!seen.has(d.subject)&&d.ref===a.m.source_ref&&details(d.reason)&&details(d.counterpoint)&&d.reason!==d.counterpoint&&key(d.raised_by)&&key(d.opposed_by)&&d.raised_by!==d.opposed_by,'Invalid or duplicate dispute');
@@ -25,7 +27,7 @@ function inspect(a){
  if(open)issues.push('unresolved reviewer disagreement');
  for(const f of a.f){
   const accepted=g.reviews.filter(v=>v.subject===f.fingerprint).at(-1)?.decision==='approved'&&!q.disputes.some(d=>d.subject===f.fingerprint&&d.decision==='open');
-  labels.push({id:V.hash(f.fingerprint).slice(0,12),verdict:f.verdict,level:levels[accepted?(f.verdict==='confirmed'&&f.execution?2:1):0]});
+  labels.push({id:V.hash(f.fingerprint).slice(0,12),verdict:f.verdict,level:levels[accepted?(f.verdict==='confirmed'&&ran(f,q.version)?2:1):0]});
  }
  const impacts=[],groups=new Map(),mismatches=[],unknown=[],inconsistent=[];
  for(const row of q.permissions){
@@ -49,7 +51,7 @@ function inspect(a){
    const demonstrated=data.status==='demonstrated';
    const record=byId.get(data.subject);
    if(demonstrated){
-    check(record?.verdict==='confirmed'&&details(record.execution?.observed_result)&&
+    check(record?.verdict==='confirmed'&&ran(record,q.version)&&details(record.execution?.observed_result)&&
      g.reviews.filter(v=>v.subject===data.subject).at(-1)?.decision==='approved'&&
      !q.disputes.some(d=>d.subject===data.subject&&d.decision==='open'),
      'Demonstrated impact requires an independently approved undisputed execution result');
@@ -108,11 +110,7 @@ function score({catalog,variants,runs,role_key}){
  return result;
 }
 function verify(text){
- const structurallySafe=text.replace(/"(?:authorization|recovery-token)"\s*:\s*\{/g,'"control": {');
- const probes=[structurallySafe,structurallySafe.normalize('NFKC').replace(/[\u200B-\u200F\uFEFF]/g,'')];
- try{probes.push(decodeURIComponent(probes[1]))}catch{}
- try{const parsed=JSON.parse(text);const walk=x=>{if(typeof x==='string')probes.push(x);else if(x&&typeof x==='object')for(const [k,v] of Object.entries(x)){probes.push(k);walk(v)}};walk(parsed)}catch{}
- check(!probes.some(s=>V.sensitive(s)||/-----BEGIN [^-]*PRIVATE KEY|(?:secret|token|password|api[-_]?key)\s*["']?\s*[:=]\s*["']?[^\s]{4,}/i.test(s)),'Export blocked by sensitive data check');
+ check(!readings(text).some(V.sensitive),'Export blocked by sensitive data check');
  return V.hash(text);
 }
 function publish(dest,body){

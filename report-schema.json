@@ -5,7 +5,7 @@
     "oneOf": [
       {
         "type": "object",
-        "description": "A source-grounded vulnerability that was independently demonstrated.",
+        "description": "A source-grounded vulnerability supported by reviewed evidence.",
         "properties": {
           "verdict": {
             "type": "string",
@@ -145,8 +145,16 @@
           },
           "execution": {
             "type": "object",
-            "description": "Target-neutral reproduction in the target's native interface.",
+            "description": "How the result was obtained, in the target's native interface. Set method to say whether anything ran.",
             "properties": {
+              "method": {
+                "type": "string",
+                "enum": [
+                  "source",
+                  "local"
+                ],
+                "description": "source means the result was read from code. local means it was observed in a recorded local run. Only local can be labelled demonstrated."
+              },
               "attacker_perspective": {
                 "type": "string",
                 "minLength": 1,

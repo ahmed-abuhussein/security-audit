@@ -31,7 +31,9 @@ const date=s=>typeof s==='string'&&/^\d{4}-\d\d-\d\d$/.test(s)&&Number.isFinite(
 const id=s=>typeof s==='string'&&/^[a-z][a-z0-9_-]{1,49}$/.test(s);
 const digest=s=>typeof s==='string'&&/^[a-f0-9]{64}$/.test(s);
 const credible=s=>typeof s==='string'&&s.trim().length>=24&&new Set(s.toLowerCase().match(/[a-z0-9]+/g)||[]).size>=4&&!/\b(no evidence|unknown|tbd|placeholder|todo|not checked|not reviewed|not applicable|unverified|pending)\b/i.test(s);
-const sensitive=s=>/TEST_ONLY_DO_NOT_SHARE|(?:api[_-]?key|password|secret|authorization|token)\s*["']?\s*[:=]\s*\S+|bearer\s+\S+|-----BEGIN [A-Z ]*PRIVATE KEY|(?:sk-|gh[pousr]_|AKIA|github_pat_|AIza)[\w-]{12,}|eyJ[\w-]+\.[\w-]+\.[\w-]+|[\w.+-]+@[\w.-]+\.\w+|https?:\/\/\S+[:?@]\S+/i.test(s);
+const {sensitive,sensitiveSource}=require('./sensitive.cjs');
+// Everyone who did the work, including agents named only on a check. None of them may approve it.
+const workers=ledger=>new Set(ledger.flatMap(u=>[u,...u.attempts]).flatMap(x=>[x.agent_id,...x.local_checks.map(c=>c.agent_id)]).filter(Boolean));
 function guard(x){
  if(typeof x==='string')requireThat(!sensitive(x)&&!/\b\d{3}-\d{2}-\d{4}\b|\+\d{10,15}\b/.test(x),'Remove sensitive values from evidence or metadata');
  else if(x&&typeof x==='object')for(const v of Object.values(x))guard(v);
@@ -46,7 +48,7 @@ function validate(a,today=day()){
  function unique(h){requireThat(digest(h)&&!receipts.has(h),"Duplicate or invalid evidence receipt");receipts.add(h)}
  requireThat(g.history.every((x,i)=>!i||g.history[i-1].on<=x.on),'History dates out of sequence');
  requireThat(g.history.length||m.run_status!=="complete","Missing audit history");
- const reviewers=new Set(),decisions=new Set(),authors=new Set(l.flatMap(u=>[u.agent_id,...u.attempts.map(v=>v.agent_id)]));
+ const reviewers=new Set(),decisions=new Set(),authors=workers(l);
  for(const v of g.reviews){
   requireThat(id(v.by)&&v.by!==g.owner&&!authors.has(v.by)&&date(v.on)&&v.on<=g.as_of&&v.ref===m.source_ref&&digest(v.proof)&&['approved','changes_requested'].includes(v.decision),'Invalid independent decision');
   requireThat(v.subject==='coverage'||f.some(x=>x.fingerprint===v.subject)&&v.subject!=='coverage','Unknown review subject');
@@ -54,7 +56,7 @@ function validate(a,today=day()){
   reviewers.add(v.by);if(v.decision==='approved')decisions.add(v.subject);else decisions.delete(v.subject);
  }
  if(m.run_status==='complete'){
-  requireThat(m.spent>=4+(m.profile==='quick'?1:2)+reviewers.size+Array.from(authors).filter(Boolean).length&&decisions.has('coverage')&&f.every(x=>x.fingerprint!=='coverage'&&decisions.has(x.fingerprint)),'Missing independent review or inconsistent agent count');
+  requireThat(m.spent>=reviewers.size+authors.size&&decisions.has('coverage')&&f.every(x=>x.fingerprint!=='coverage'&&decisions.has(x.fingerprint)),'Missing independent review or inconsistent agent count');
   requireThat(m.scope!=='full'||!m.scope_paths.length&&!m.base_ref,'Contradictory full scope');
  }
  const seen=new Set();
@@ -99,15 +101,15 @@ function issues(a,p,today=day()){
 }
 function approve(a,d,diff){
  const finding=a.f.find(x=>x.fingerprint===d.fingerprint),paths=new Set([...finding.trace,...finding.evidence].map(x=>x.file));
- for(const x of d.files)requireThat(paths.has(x.file)&&Object.hasOwn(finding.baseline||{},x.file)&&finding.baseline[x.file]===hash(x.before)&&!sensitive(x.before)&&!sensitive(x.after),'Unrelated changed or sensitive source');
+ for(const x of d.files)requireThat(paths.has(x.file)&&Object.hasOwn(finding.baseline||{},x.file)&&finding.baseline[x.file]===hash(x.before)&&!sensitiveSource(x.before)&&!sensitiveSource(x.after),'Unrelated changed or sensitive source');
  const v=d.approval,now=day();
- const authors=new Set(a.l.flatMap(u=>[u.agent_id,...u.attempts.map(t=>t.agent_id)]));
+ const authors=workers(a.l);
  const used=new Set([...a.m.assurance.reviews.map(x=>x.proof),...Object.values(a.w).map(x=>x.proof),...a.r.map(x=>x.evidence)]);
  requireThat(v&&v.fingerprint===d.fingerprint&&v.source_ref===d.source_ref&&!authors.has(v.by)&&!used.has(v.test_proof)&&date(v.on)&&Date.parse(now)-Date.parse(v.on)<=14*86400000,'Invalid patch review identity or expiry');
 
  requireThat(v&&id(d.author)&&id(v.by)&&v.by!==d.author&&v.by!==a.m.assurance.owner&&v.decision==='approved'&&v.fixes===true&&v.safe===true&&v.compatible===true&&v.regression==='passed'&&digest(v.test_proof)&&date(v.on)&&v.on>=a.m.assurance.as_of&&v.on<=now&&v.hash===hash(diff+'\n'),'Patch requires independent approval and passing regression evidence');
 }
-module.exports={validate,notices,issues,approve,hash,day,sensitive};
+module.exports={validate,notices,issues,approve,hash,day,sensitive,workers};
 
 function owner(a,p){
  const now=day();
@@ -138,7 +140,7 @@ function owner(a,p){
   rows.push('- '+x.severity.overall_severity+' priority, ticket '+hash(x.fingerprint).slice(0,12)+' due '+a.r[ticket].due+'. The assigned owner should review the private impact description, fix the cause and obtain an independent regression check.');
  }
  if(a.t.assumptions.length)rows.push('- Hosting owner must confirm '+a.t.assumptions.length+' assumptions before relying on deployment protections.');
- if(a.f.some(x=>x.verdict==='needs_validation'))rows.push('- The review team needs further evidence. See NEEDS-VALIDATION.md.');
+ if(a.f.some(x=>x.verdict==='needs_validation'))rows.push('- The review team needs further evidence. See the needs_validation records in findings.json.');
  if(a.m.web){
   rows.push('## Protection checklist','| Area | Status | Owner action |','|---|---|---|');
   for(const [k,description] of Object.entries(require('./web-controls.json'))){
@@ -165,7 +167,7 @@ function calendar(a,p){
  const dates=notices(a,{...p,remind_days:Infinity},now);
  for(const x of dates){
   const when=x.expired?now:x.when;
-  lines.push('BEGIN:VEVENT','UID:'+hash(JSON.stringify([a.m.repo,x.kind,x.key,x.when])).slice(0,32)+'@audit.local',
+  lines.push('BEGIN:VEVENT','UID:'+hash(JSON.stringify([a.m.repo,x.kind,x.key,x.when])).slice(0,32)+'-security-audit',
    'DTSTAMP:'+new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d+Z/,'Z'),
    'DTSTART;VALUE=DATE:'+when.replaceAll('-',''),'SUMMARY:Review '+x.kind+' '+x.key+(x.expired?' overdue':''),
    'BEGIN:VALARM','TRIGGER:-P'+(x.expired?0:p.remind_days)+'D','ACTION:DISPLAY','DESCRIPTION:Review private security report','END:VALARM','END:VEVENT');

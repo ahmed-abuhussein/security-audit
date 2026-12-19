@@ -3,7 +3,7 @@
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const F=require('./validate-findings.cjs'),L=require('./validate-coverage-ledger.cjs');
 const Q=require('./quality.cjs');
-const V=require('./assurance.cjs');
+const V=require('./assurance.cjs'),R=require('./records.cjs');
 const levels=['informational','low','medium','high','critical'];
 function check(ok,msg){if(!ok)throw Error(msg)}
 function read(file,ledger=false){
@@ -124,9 +124,11 @@ function resume(a,ref){
  reverify:a.f.map(x=>x.fingerprint)};
 }
 function restore(a,dir){
- validate(a);check(a.m.run_status!=='complete','Use an unfinished checkpoint');
+ validate(a);check(a.m.run_status!=='complete','Use an unfinished checkpoint');write(a,dir);
+}
+function write(a,dir){
  fs.mkdirSync(dir,{mode:0o700});
- for(const [name,key] of Object.entries({'run-metadata':'m','threat-model':'t','coverage-ledger':'l',findings:'f',remediation:'r','web-review':'w'})){
+ for(const [name,key] of Object.entries(R.files)){
   if(key==='w'&&!a.m.web)continue;
   fs.writeFileSync(path.join(dir,name+'.json'),JSON.stringify(a[key]),{mode:0o600,flag:'wx'});
  }
@@ -163,14 +165,20 @@ function main([cmd,...args]){
  if(cmd==='preflight'){
   const keys=Object.keys(require('./web-controls.json')).sort();check(JSON.stringify(keys)===JSON.stringify(require('./web-review-schema.json').required.slice().sort()),'Web inventory mismatch');
   const test=read(path.join(__dirname,'policy.json'));schema(test,'policy');
-  for(const key of ['run-metadata','threat-model','remediation','web-review','report'])check(!F.collectSchemaErrors(require('./'+key+'-schema.json')).length,'Invalid schema');
+  for(const key of ['run-metadata','threat-model','remediation','web-review','report','coverage-ledger'])check(!F.collectSchemaErrors(require('./'+key+'-schema.json')).length,'Invalid schema');
   if(dir){const tmp=path.join(dir,crypto.randomUUID()+'.json');fs.writeFileSync(tmp,'[]',{flag:'wx',mode:0o600});try{read(tmp);read(tmp,true)}finally{fs.unlinkSync(tmp)}}
   out={platform:process.platform,node:process.version,validators:'available',scratch_checked:!!dir,sandbox:'unverified — source review only until isolation is independently established'};
  }else if(cmd==='benchmark')out=Q.score(read(dir));
  else if(cmd==='verify-export')out={sha256:Q.verify(F.readFileWithinLimit(dir))};
  else if(cmd==='receipt')out={sha256:V.receipt(read(dir))};
  else if(cmd==='triage')out=triage(read(dir));
- else if(cmd==='web-template')out=Object.fromEntries(Object.entries(require('./web-controls.json')).map(([k,next])=>[k,{state:'unknown',basis:'No evidence supplied',next}]));
+ else if(cmd==='web-template')out=R.webTemplate();
+ else if(cmd==='ledger-ids')out=R.ledgerIds(read(dir,true));
+ else if(cmd==='init'||cmd==='example'){
+  check(dir&&!dir.startsWith('--')&&!dest,'Expected a new directory');
+  const a=cmd==='init'?R.starter(args.slice(1)):R.example();validate(a);write(a,dir);
+  out=cmd==='init'?'Started an unfinished run. Replace every placeholder using recorded evidence.':'Wrote a fictional completed run. Use it to learn the format and never as evidence.';
+ }
  else {
   const a=cmd==='restore'?read(dir):load(dir);
   switch(cmd){

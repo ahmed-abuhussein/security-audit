@@ -1,0 +1,10 @@
+{
+  "fail_at": "high",
+  "fail_on_unknown_web": true,
+  "allow_partial": false,
+  "require_cwe": false,
+  "fail_on_pending": true,
+  "max_age_days": 90,
+  "remind_days": 14,
+  "required_web": []
+}

@@ -1,0 +1,70 @@
+{
+  "type": "array",
+  "items": {
+    "type": "object",
+    "properties": {
+      "fingerprint": {
+        "type": "string",
+        "visibleContent": true,
+        "minLength": 1
+      },
+      "owner": {
+        "type": "string",
+        "visibleContent": true,
+        "minLength": 1
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "open",
+          "in_progress",
+          "pending_verification",
+          "verified_fixed",
+          "reopened"
+        ]
+      },
+      "updated": {
+        "type": "string",
+        "visibleContent": true,
+        "minLength": 1
+      },
+      "resolution": {
+        "type": "string",
+        "visibleContent": true,
+        "minLength": 1
+      },
+      "verified_on": {
+        "type": "string",
+        "visibleContent": true,
+        "minLength": 1
+      },
+      "verifier": {
+        "type": "string",
+        "visibleContent": true,
+        "minLength": 1
+      },
+      "verified_ref": {
+        "type": "string",
+        "visibleContent": true,
+        "minLength": 1
+      },
+      "evidence": {
+        "type": "string",
+        "visibleContent": true,
+        "minLength": 1
+      },
+      "due": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "required": [
+      "fingerprint",
+      "owner",
+      "status",
+      "updated"
+    ],
+    "additionalProperties": false
+  },
+  "minItems": 0
+}

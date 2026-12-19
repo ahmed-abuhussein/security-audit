@@ -1,0 +1,100 @@
+{
+  "type": "object",
+  "properties": {
+    "repo": {
+      "type": "string",
+      "visibleContent": true,
+      "minLength": 1
+    },
+    "source_ref": {
+      "type": "string",
+      "visibleContent": true,
+      "minLength": 1
+    },
+    "assets": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "visibleContent": true,
+        "minLength": 1
+      },
+      "minItems": 1
+    },
+    "roles": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "visibleContent": true,
+        "minLength": 1
+      },
+      "minItems": 1
+    },
+    "boundaries": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "visibleContent": true,
+        "minLength": 1
+      },
+      "minItems": 1
+    },
+    "controls": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "visibleContent": true,
+        "minLength": 1
+      },
+      "minItems": 0
+    },
+    "assumptions": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "visibleContent": true,
+        "minLength": 1
+      },
+      "minItems": 0
+    },
+    "accepted_risks": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "visibleContent": true,
+        "minLength": 1
+      },
+      "minItems": 0
+    },
+    "exclusions": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "visibleContent": true,
+        "minLength": 1
+      },
+      "minItems": 0
+    },
+    "history": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "visibleContent": true,
+        "minLength": 1
+      },
+      "minItems": 1
+    }
+  },
+  "required": [
+    "repo",
+    "source_ref",
+    "assets",
+    "roles",
+    "boundaries",
+    "controls",
+    "assumptions",
+    "accepted_risks",
+    "exclusions",
+    "history"
+  ],
+  "additionalProperties": false
+}

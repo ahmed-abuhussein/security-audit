@@ -1,0 +1,67 @@
+{
+  "catalog": [
+    "alpha",
+    "beta"
+  ],
+  "variants": {
+    "before": [
+      "alpha",
+      "beta"
+    ],
+    "after": []
+  },
+  "runs": [
+    {
+      "tool": "example",
+      "variant": "before",
+      "round": 1,
+      "complete": true,
+      "reported": [
+        "alpha",
+        "beta"
+      ]
+    },
+    {
+      "tool": "example",
+      "variant": "before",
+      "round": 2,
+      "complete": true,
+      "reported": [
+        "alpha"
+      ]
+    },
+    {
+      "tool": "example",
+      "variant": "before",
+      "round": 3,
+      "complete": true,
+      "reported": [
+        "alpha",
+        "beta"
+      ]
+    },
+    {
+      "tool": "example",
+      "variant": "after",
+      "round": 1,
+      "complete": true,
+      "reported": []
+    },
+    {
+      "tool": "example",
+      "variant": "after",
+      "round": 2,
+      "complete": true,
+      "reported": []
+    },
+    {
+      "tool": "example",
+      "variant": "after",
+      "round": 3,
+      "complete": true,
+      "reported": [
+        "alpha"
+      ]
+    }
+  ]
+}

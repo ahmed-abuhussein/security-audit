@@ -1,0 +1,89 @@
+{
+  "type": "object",
+  "properties": {
+    "fail_at": {
+      "type": "string",
+      "enum": [
+        "informational",
+        "low",
+        "medium",
+        "high",
+        "critical"
+      ]
+    },
+    "fail_on_unknown_web": {
+      "type": "boolean"
+    },
+    "allow_partial": {
+      "type": "boolean"
+    },
+    "require_cwe": {
+      "type": "boolean"
+    },
+    "fail_on_pending": {
+      "type": "boolean"
+    },
+    "max_age_days": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "remind_days": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "required_web": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "recovery-request",
+          "recovery-click",
+          "recovery-token",
+          "recovery-finish",
+          "identity",
+          "authorization",
+          "secrets",
+          "api",
+          "server-input",
+          "browser",
+          "origin",
+          "network",
+          "outbound",
+          "files",
+          "integrations",
+          "transactions",
+          "privacy",
+          "availability",
+          "operations",
+          "monitoring",
+          "ai",
+          "mfa-recovery",
+          "email-change",
+          "admin",
+          "api-spend",
+          "key-rotation",
+          "firewall",
+          "domain",
+          "database",
+          "restore",
+          "third-party",
+          "billing",
+          "personal-data",
+          "ai-permissions",
+          "emergency"
+        ]
+      }
+    }
+  },
+  "required": [
+    "fail_at",
+    "fail_on_unknown_web",
+    "allow_partial",
+    "require_cwe",
+    "fail_on_pending",
+    "max_age_days",
+    "remind_days",
+    "required_web"
+  ],
+  "additionalProperties": false
+}

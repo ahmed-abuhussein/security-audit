@@ -1,0 +1,110 @@
+{
+  "catalog": [
+    "print"
+  ],
+  "variants": {
+    "before": [
+      "print"
+    ],
+    "after": []
+  },
+  "role_key": {
+    "before": [
+      {
+        "id": "print",
+        "role": "staff",
+        "action": "yes",
+        "information": "no",
+        "state": "no",
+        "persistent": "no",
+        "denial": "no"
+      },
+      {
+        "id": "print",
+        "role": "member",
+        "action": "yes",
+        "information": "yes",
+        "state": "no",
+        "persistent": "no",
+        "denial": "no"
+      }
+    ],
+    "after": []
+  },
+  "runs": [
+    {
+      "tool": "example",
+      "round": 1,
+      "variant": "before",
+      "complete": true,
+      "reported": [
+        "print"
+      ],
+      "roles": [
+        {
+          "id": "print",
+          "role": "staff",
+          "action": "yes",
+          "information": "no",
+          "state": "no",
+          "persistent": "no",
+          "denial": "no"
+        },
+        {
+          "id": "print",
+          "role": "member",
+          "action": "yes",
+          "information": "yes",
+          "state": "no",
+          "persistent": "no",
+          "denial": "no"
+        }
+      ]
+    },
+    {
+      "tool": "example",
+      "round": 2,
+      "variant": "before",
+      "complete": true,
+      "reported": [
+        "print"
+      ],
+      "roles": [
+        {
+          "id": "print",
+          "role": "staff",
+          "action": "yes",
+          "information": "yes",
+          "state": "no",
+          "persistent": "no",
+          "denial": "no"
+        },
+        {
+          "id": "print",
+          "role": "member",
+          "action": "yes",
+          "information": "no",
+          "state": "no",
+          "persistent": "no",
+          "denial": "no"
+        }
+      ]
+    },
+    {
+      "tool": "example",
+      "round": 1,
+      "variant": "after",
+      "complete": true,
+      "reported": [],
+      "roles": []
+    },
+    {
+      "tool": "example",
+      "round": 2,
+      "variant": "after",
+      "complete": true,
+      "reported": [],
+      "roles": []
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+name: Offline report tests
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        node: [22, 26]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: ${{ matrix.node }}
+          package-manager-cache: false
+      - name: Extract tracked beta files
+        shell: pwsh
+        run: |
+          git archive --format=zip -o "$env:RUNNER_TEMP/release.zip" HEAD
+          Expand-Archive "$env:RUNNER_TEMP/release.zip" "$env:RUNNER_TEMP/clean"
+      - working-directory: ${{ runner.temp }}/clean
+        run: node --test --test-concurrency=1 audit.test.cjs validate-coverage-ledger.test.cjs validate-findings.test.cjs
+      - working-directory: ${{ runner.temp }}/clean
+        run: node audit.cjs benchmark role-benchmark.json

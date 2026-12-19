@@ -1,13 +1,12 @@
-# Security Audit v3.4.0-beta.1
+# Security Audit v3.4.0-beta.2
 
-This prerelease is for evaluating defensive policy reviews and structured security reports. The public package contains the agent skill, offline validators, schemas, web control checklist, illustrative records and automated tests.
+This prerelease is for evaluating defensive policy reviews and structured security reports. The package contains the agent skill, offline validators, schemas, web control checklist, illustrative records and automated tests.
 
-## What changed
+## What changed since Beta 1
 
-- Separate affected operations, policy violations and role groups in summaries.
-- Require evidence of an entitlement and a refusal before counting wrongful denial.
-- Distinguish disputed decisions, missing answers and explicit uncertainty.
-- Compare role-level changes across rounds and check evidence labels against review records.
+- Fixed Windows file-reader timeouts on GitHub-hosted runners. The reader prefers a standard system installation of PowerShell 7 and uses Windows PowerShell when that installation is absent. File safety checks and the 12-second limit remain in place.
+- Expanded the README with practical examples for password recovery, API keys, server input, direct IP access and permissions.
+- Kept the 3.4 report format, existing test suite and both MIT notices. No new features were added.
 
 ## Before using the beta
 

@@ -1,6 +1,6 @@
 # Security Audit
 
-**v3.4.0-beta.1** · [MIT license](LICENSE) · [Release notes](RELEASE.md)
+**v3.4.0-beta.2** · [MIT license](LICENSE) · [Release notes](RELEASE.md)
 
 Security Audit helps website owners and developers answer three questions. Who was allowed to do something? What did the application actually allow? What evidence shows the problem was fixed?
 
